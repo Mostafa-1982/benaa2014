@@ -1,0 +1,35 @@
+{
+  "id": "/",
+  "name": "منصة بنيان - AL BUNYAN Engineering Platform",
+  "short_name": "AL BUNYAN",
+  "description": "منصة بنيان لإدارة المشاريع الإنشائية، حصر الكميات، BIM ثلاثي الأبعاد، نظم GIS، والتقارير الهندسية المعتمدة.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "ar",
+  "theme_color": "#0B1220",
+  "background_color": "#EEF1F5",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

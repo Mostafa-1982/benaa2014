@@ -1,0 +1,6 @@
+{
+  "name": "منصة البنيان - Al-Bunyan Platform",
+  "description": "منصة البنيان لإدارة المقاولات والمشاريع الإنشائية - مركز قيادة موحد، مستخلصات مالية، ربط حكومي، عارض BIM ثلاثي الأبعاد ونظم GIS. للتواصل: mjaidaa66@gmail.com - هاتف: +971555036016 - المدام، الشارقة",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

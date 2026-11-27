@@ -1,0 +1,300 @@
+@import "tailwindcss";
+
+/* Tailwind CSS v4 Class-Based Dark Mode Variant */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-arabic: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-latin: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Architectural Light Mode Design Tokens */
+    --bg-canvas: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-muted: #f1f5f9;
+    --bg-subtle: #e2e8f0;
+
+    --border-subtle: #e2e8f0;
+    --border-strong: #cbd5e1;
+
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+
+    --brand-navy: #0b1220;
+    --brand-slate: #1e293b;
+    --accent-gold: #b48a3e;
+    --accent-gold-hover: #9c742e;
+    --accent-primary: #0f172a;
+    --accent-info: #0284c7;
+    --accent-success: #059669;
+    --accent-warning: #d97706;
+    --accent-danger: #dc2626;
+  }
+
+  .dark {
+    /* Engineering Dark Mode Design Tokens */
+    --bg-canvas: #0b1220;
+    --bg-surface: #111a2e;
+    --bg-elevated: #162033;
+    --bg-muted: #1b263b;
+    --bg-subtle: #24324a;
+
+    --border-subtle: #223049;
+    --border-strong: #324464;
+
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+
+    --brand-navy: #0b1220;
+    --brand-slate: #1e293b;
+    --accent-gold: #c9a24d;
+    --accent-gold-hover: #d8b566;
+    --accent-primary: #f1f5f9;
+    --accent-info: #38bdf8;
+    --accent-success: #34d399;
+    --accent-warning: #fbbf24;
+    --accent-danger: #f87171;
+  }
+
+  html {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body {
+    font-family: var(--font-arabic);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  [dir="ltr"] body,
+  [dir="ltr"] {
+    font-family: var(--font-latin);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Optical compensation for dark text readability */
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+
+  /* Accessible focus ring across all interactive controls */
+  :focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+}
+
+/* Explicit Light & Dark Mode Global Color Scheme */
+html.dark {
+  color-scheme: dark;
+}
+
+html:not(.dark) {
+  color-scheme: light;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Clean custom scrollbars adapted to active theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.6);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+/* Architectural Logo Wordmark Styling */
+.bunyan-wordmark {
+  letter-spacing: -0.02em;
+}
+
+/* Color overrides for printable report and document canvases to ensure 100% html2canvas compatibility */
+#printable-report-canvas,
+#printable-document-canvas,
+.print-page {
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+
+  --color-cyan-50: #ecfeff;
+  --color-cyan-100: #cffafe;
+  --color-cyan-200: #a5f3fc;
+  --color-cyan-500: #06b6d4;
+  --color-cyan-600: #0891b2;
+  --color-cyan-700: #0e7490;
+  --color-cyan-800: #155e75;
+  --color-cyan-900: #164e63;
+  --color-cyan-950: #083344;
+
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-emerald-950: #022c22;
+
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-amber-800: #92400e;
+  --color-amber-950: #451a03;
+
+  --color-blue-50: #eff6ff;
+  --color-blue-600: #2563eb;
+  --color-blue-700: #1d4ed8;
+
+  --color-rose-50: #fff1f2;
+  --color-rose-100: #ffe4e6;
+  --color-rose-500: #f43f5e;
+  --color-rose-800: #9f1239;
+}
+
+/* Printable PDF and Engineering Documents / Reports */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 10mm 10mm 10mm;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  header, footer, nav, aside, .no-print, button, select, input {
+    display: none !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #printable-report-canvas,
+  #printable-report-canvas *,
+  #printable-document-canvas,
+  #printable-document-canvas *,
+  #printable-pdf-boq,
+  #printable-pdf-boq *,
+  .print-page,
+  .print-page * {
+    visibility: visible !important;
+  }
+
+  #printable-pdf-boq,
+  #printable-pdf-boq * {
+    background-color: transparent !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+
+  #printable-pdf-boq thead tr {
+    background-color: #f1f5f9 !important;
+  }
+
+  #printable-report-canvas,
+  #printable-document-canvas,
+  #printable-pdf-boq,
+  .print-page {
+    position: relative !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    transform: none !important;
+    overflow: visible !important;
+  }
+
+  #printable-report-canvas table,
+  .print-page table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+  }
+
+  #printable-report-canvas thead,
+  .print-page thead {
+    display: table-header-group !important;
+  }
+
+  #printable-report-canvas tfoot,
+  .print-page tfoot {
+    display: table-footer-group !important;
+  }
+
+  #printable-report-canvas tr,
+  .print-page tr,
+  .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #printable-report-canvas th,
+  #printable-report-canvas td,
+  .print-page th,
+  .print-page td {
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+}

@@ -1,0 +1,271 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated engineer user profile isolated per UID",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name",
+          "maxLength": 150
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified user email address",
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last profile sync",
+          "maxLength": 64
+        }
+      },
+      "required": ["uid", "displayName", "email", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Server-provisioned administrator marker document",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "grantedAt": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["uid", "email"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A construction project managed within Al Bunyan Engineering Platform",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 100 },
+        "name": { "type": "string", "maxLength": 250 },
+        "nameEn": { "type": "string", "maxLength": 250 },
+        "category": { "type": "string", "maxLength": 80 },
+        "projectType": { "type": "string", "maxLength": 60 },
+        "status": {
+          "type": "string",
+          "enum": ["permitting", "under_construction", "suspended", "completed"]
+        },
+        "ownerName": { "type": "string", "maxLength": 200 },
+        "ownerPhone": { "type": "string", "maxLength": 50 },
+        "ownerEmail": { "type": "string", "maxLength": 254 },
+        "ownerNationalId": { "type": "string", "maxLength": 64 },
+        "consultantOffice": { "type": "string", "maxLength": 200 },
+        "consultantEngineer": { "type": "string", "maxLength": 200 },
+        "consultantPhone": { "type": "string", "maxLength": 50 },
+        "consultantEmail": { "type": "string", "maxLength": 254 },
+        "consultantLicenseNo": { "type": "string", "maxLength": 100 },
+        "contractorBranch": { "type": "string", "maxLength": 150 },
+        "residentEngineer": { "type": "string", "maxLength": 200 },
+        "permitNumber": { "type": "string", "maxLength": 100 },
+        "permitDate": { "type": "string", "maxLength": 64 },
+        "permitExpiryDate": { "type": "string", "maxLength": 64 },
+        "licensingAuthority": { "type": "string", "maxLength": 200 },
+        "gisData": { "type": "object" },
+        "approvedBudget": { "type": "number" },
+        "invoicedAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "retentionPercentage": { "type": "number" },
+        "actualProgress": { "type": "number" },
+        "plannedProgress": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 64 },
+        "expectedCompletionDate": { "type": "string", "maxLength": 64 },
+        "phases": { "type": "array" },
+        "paymentMilestones": { "type": "array" },
+        "documents": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerUid", "code", "name", "category", "projectType", "status", "ownerName", "createdAt", "updatedAt"]
+    },
+    "GovernmentTransaction": {
+      "title": "GovernmentTransaction",
+      "description": "Official municipal or utility transaction linked to a construction project",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "projectCode": { "type": "string", "maxLength": 100 },
+        "projectName": { "type": "string", "maxLength": 250 },
+        "authority": { "type": "string", "maxLength": 80 },
+        "transactionNumber": { "type": "string", "maxLength": 100 },
+        "serviceName": { "type": "string", "maxLength": 250 },
+        "submissionDate": { "type": "string", "maxLength": 64 },
+        "lastUpdateDate": { "type": "string", "maxLength": 64 },
+        "status": {
+          "type": "string",
+          "enum": ["approved", "in_review", "action_required", "pending_inspection"]
+        },
+        "reviewEngineer": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "officialPortalUrl": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "ownerUid", "projectId", "authority", "transactionNumber", "serviceName", "status"]
+    },
+    "TakeoffSheet": {
+      "title": "TakeoffSheet",
+      "description": "Engineering drawing sheet linked to a project",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "documentId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 250 },
+        "titleEn": { "type": "string", "maxLength": 250 },
+        "discipline": { "type": "string", "maxLength": 60 },
+        "floor": { "type": "string", "maxLength": 120 },
+        "sheetNumber": { "type": "string", "maxLength": 64 },
+        "fileUrl": { "type": "string", "maxLength": 800000 },
+        "fileType": { "type": "string", "maxLength": 32 },
+        "pageNumber": { "type": "number" },
+        "totalPages": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "scale": { "type": "object" },
+        "thumbnailUrl": { "type": "string", "maxLength": 500000 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerUid", "projectId", "title", "discipline", "floor", "fileType", "scale", "createdAt"]
+    },
+    "TakeoffMeasurement": {
+      "title": "TakeoffMeasurement",
+      "description": "Project-scoped BOQ quantity measurement linked optionally to PDF or BIM element",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "sheetId": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 250 },
+        "category": { "type": "string", "maxLength": 64 },
+        "toolType": { "type": "string", "maxLength": 32 },
+        "points": { "type": "array" },
+        "color": { "type": "string", "maxLength": 32 },
+        "opacity": { "type": "number" },
+        "lineWidth": { "type": "number" },
+        "pixelLength": { "type": "number" },
+        "pixelArea": { "type": "number" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 20 },
+        "heightOrDepth": { "type": "number" },
+        "multiplier": { "type": "number" },
+        "isDeduction": { "type": "boolean" },
+        "materialRate": { "type": "number" },
+        "laborRate": { "type": "number" },
+        "totalUnitRate": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "bimElementId": { "type": "string", "maxLength": 128 },
+        "bimElementName": { "type": "string", "maxLength": 250 },
+        "bimGridRef": { "type": "string", "maxLength": 120 },
+        "pdfDocFingerprint": { "type": "string", "maxLength": 256 },
+        "sourceEngine": { "type": "string", "maxLength": 32 },
+        "isDemo": { "type": "boolean" },
+        "isUncalibrated": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerUid", "sheetId", "projectId", "name", "category", "toolType", "points", "quantity", "unit", "totalCost", "createdAt", "updatedAt"]
+    },
+    "BimModel": {
+      "title": "BimModel",
+      "description": "Per-project BIM 3D parametric model elements and drawing verification report",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "elements": { "type": "array" },
+        "report": { "type": "object" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerUid", "projectId", "elements", "report", "updatedAt"]
+    },
+    "DocumentManifest": {
+      "title": "DocumentManifest",
+      "description": "Metadata manifest for chunked binary engineering drawings and PDFs persisted in Firestore",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "docId": { "type": "string", "maxLength": 128 },
+        "totalChunks": { "type": "number" },
+        "totalBytes": { "type": "number" },
+        "mimeType": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerUid", "docId", "totalChunks", "totalBytes", "mimeType", "updatedAt"]
+    },
+    "DocumentChunk": {
+      "title": "DocumentChunk",
+      "description": "Base64-encoded binary slice of an engineering PDF or drawing document",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "docId": { "type": "string", "maxLength": 128 },
+        "chunkIndex": { "type": "number" },
+        "totalChunks": { "type": "number" },
+        "dataBase64": { "type": "string", "maxLength": 800000 }
+      },
+      "required": ["ownerUid", "docId", "chunkIndex", "totalChunks", "dataBase64"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores isolated user profiles keyed by Firebase Auth UID"
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Server-managed administrator role markers"
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Stores construction projects scoped by ownerUid"
+    },
+    "/government_transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/GovernmentTransaction" },
+      "description": "Stores municipal and governmental permits scoped by ownerUid"
+    },
+    "/takeoff_sheets/{sheetId}": {
+      "schema": { "$ref": "#/entities/TakeoffSheet" },
+      "description": "Stores engineering takeoff drawing sheets scoped by ownerUid"
+    },
+    "/takeoff_measurements/{measurementId}": {
+      "schema": { "$ref": "#/entities/TakeoffMeasurement" },
+      "description": "Stores project-scoped BOQ and takeoff measurements scoped by ownerUid"
+    },
+    "/bim_models/{projectId}": {
+      "schema": { "$ref": "#/entities/BimModel" },
+      "description": "Stores per-project BIM 3D model state and verification report scoped by ownerUid"
+    },
+    "/document_manifests/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentManifest" },
+      "description": "Stores manifests for persisted engineering PDF/image documents scoped by ownerUid"
+    },
+    "/document_chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/DocumentChunk" },
+      "description": "Stores base64 slices of persisted engineering PDF/image documents scoped by ownerUid"
+    }
+  }
+}

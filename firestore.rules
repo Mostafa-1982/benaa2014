@@ -1,0 +1,430 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Security & Validation Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'benaaalibtikar@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, key) {
+      return !(key in data) || (data[key] is int || data[key] is float);
+    }
+
+    function isValidOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    // Entity 1: UserProfile (/users/{userId}) - Strictly isolated PII, zero RBAC fields allowed
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'updatedAt']) &&
+             data.keys().hasOnly(['uid', 'displayName', 'email', 'updatedAt']) &&
+             data.uid is string && data.uid == request.auth.uid && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 150 &&
+             data.email is string && data.email.size() <= 254 &&
+             data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    // Entity 2: Project (/projects/{projectId})
+    function isValidProject(data) {
+      return data.keys().hasAll([
+               'id', 'ownerUid', 'code', 'name', 'category', 'projectType',
+               'status', 'ownerName', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'id', 'ownerUid', 'code', 'name', 'nameEn', 'category', 'projectType',
+               'status', 'ownerName', 'ownerPhone', 'ownerEmail', 'ownerNationalId',
+               'consultantOffice', 'consultantEngineer', 'consultantPhone',
+               'consultantEmail', 'consultantLicenseNo', 'contractorBranch',
+               'residentEngineer', 'permitNumber', 'permitDate', 'permitExpiryDate',
+               'licensingAuthority', 'gisData', 'approvedBudget', 'invoicedAmount',
+               'paidAmount', 'retentionPercentage', 'actualProgress', 'plannedProgress',
+               'startDate', 'expectedCompletionDate', 'phases', 'paymentMilestones',
+               'documents', 'createdAt', 'updatedAt'
+             ]) &&
+             data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             (data.ownerUid == request.auth.uid || isAdmin()) &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 100 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 250 &&
+             isValidOptionalString(data, 'nameEn', 250) &&
+             data.category is string && (data.category == 'المشاريع الإنشائية' || data.category == 'Construction Projects') &&
+             data.projectType is string && data.projectType.size() >= 1 && data.projectType.size() <= 60 &&
+             data.status is string && data.status in ['permitting', 'under_construction', 'suspended', 'completed'] &&
+             data.ownerName is string && data.ownerName.size() <= 200 &&
+             isValidOptionalString(data, 'ownerPhone', 50) &&
+             isValidOptionalString(data, 'ownerEmail', 254) &&
+             isValidOptionalString(data, 'ownerNationalId', 64) &&
+             isValidOptionalString(data, 'consultantOffice', 200) &&
+             isValidOptionalString(data, 'consultantEngineer', 200) &&
+             isValidOptionalString(data, 'consultantPhone', 50) &&
+             isValidOptionalString(data, 'consultantEmail', 254) &&
+             isValidOptionalString(data, 'consultantLicenseNo', 100) &&
+             isValidOptionalString(data, 'contractorBranch', 150) &&
+             isValidOptionalString(data, 'residentEngineer', 200) &&
+             isValidOptionalString(data, 'permitNumber', 100) &&
+             isValidOptionalString(data, 'permitDate', 64) &&
+             isValidOptionalString(data, 'permitExpiryDate', 64) &&
+             isValidOptionalString(data, 'licensingAuthority', 200) &&
+             (!('gisData' in data) || data.gisData is map) &&
+             isValidOptionalNumber(data, 'approvedBudget') &&
+             isValidOptionalNumber(data, 'invoicedAmount') &&
+             isValidOptionalNumber(data, 'paidAmount') &&
+             isValidOptionalNumber(data, 'retentionPercentage') &&
+             isValidOptionalNumber(data, 'actualProgress') &&
+             isValidOptionalNumber(data, 'plannedProgress') &&
+             isValidOptionalString(data, 'startDate', 64) &&
+             isValidOptionalString(data, 'expectedCompletionDate', 64) &&
+             (!('phases' in data) || (data.phases is list && data.phases.size() <= 50 && (data.phases.size() == 0 || data.phases[0] is map))) &&
+             (!('paymentMilestones' in data) || (data.paymentMilestones is list && data.paymentMilestones.size() <= 100 && (data.paymentMilestones.size() == 0 || data.paymentMilestones[0] is map))) &&
+             (!('documents' in data) || (data.documents is list && data.documents.size() <= 200 && (data.documents.size() == 0 || data.documents[0] is map))) &&
+             data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+             data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    // Entity 3: GovernmentTransaction (/government_transactions/{transactionId})
+    function isValidGovernmentTransaction(data) {
+      return data.keys().hasAll([
+               'id', 'ownerUid', 'projectId', 'authority', 'transactionNumber', 'serviceName', 'status'
+             ]) &&
+             data.keys().hasOnly([
+               'id', 'ownerUid', 'projectId', 'projectCode', 'projectName', 'authority',
+               'transactionNumber', 'serviceName', 'submissionDate', 'lastUpdateDate',
+               'status', 'reviewEngineer', 'notes', 'officialPortalUrl'
+             ]) &&
+             data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             (data.ownerUid == request.auth.uid || isAdmin()) &&
+             data.projectId is string && data.projectId.size() >= 1 && data.projectId.size() <= 128 &&
+             isValidOptionalString(data, 'projectCode', 100) &&
+             isValidOptionalString(data, 'projectName', 250) &&
+             data.authority is string && data.authority.size() >= 1 && data.authority.size() <= 80 &&
+             data.transactionNumber is string && data.transactionNumber.size() >= 1 && data.transactionNumber.size() <= 100 &&
+             data.serviceName is string && data.serviceName.size() >= 1 && data.serviceName.size() <= 250 &&
+             isValidOptionalString(data, 'submissionDate', 64) &&
+             isValidOptionalString(data, 'lastUpdateDate', 64) &&
+             data.status is string && data.status in ['approved', 'in_review', 'action_required', 'pending_inspection'] &&
+             isValidOptionalString(data, 'reviewEngineer', 200) &&
+             isValidOptionalString(data, 'notes', 2000) &&
+             isValidOptionalString(data, 'officialPortalUrl', 500);
+    }
+
+    // Entity 4: TakeoffSheet (/takeoff_sheets/{sheetId})
+    function isValidTakeoffSheet(data) {
+      return data.keys().hasAll([
+               'id', 'ownerUid', 'projectId', 'title', 'discipline', 'floor', 'fileType', 'scale', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'id', 'ownerUid', 'projectId', 'documentId', 'title', 'titleEn', 'discipline',
+               'floor', 'sheetNumber', 'fileUrl', 'fileType', 'pageNumber', 'totalPages',
+               'width', 'height', 'scale', 'thumbnailUrl', 'createdAt'
+             ]) &&
+             data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             (data.ownerUid == request.auth.uid || isAdmin()) &&
+             data.projectId is string && data.projectId.size() >= 1 && data.projectId.size() <= 128 &&
+             isValidOptionalString(data, 'documentId', 128) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 250 &&
+             isValidOptionalString(data, 'titleEn', 250) &&
+             data.discipline is string && data.discipline.size() >= 1 && data.discipline.size() <= 60 &&
+             data.floor is string && data.floor.size() >= 1 && data.floor.size() <= 120 &&
+             isValidOptionalString(data, 'sheetNumber', 64) &&
+             isValidOptionalString(data, 'fileUrl', 800000) &&
+             data.fileType is string && data.fileType in ['pdf', 'image', 'blueprint_svg'] &&
+             isValidOptionalNumber(data, 'pageNumber') &&
+             isValidOptionalNumber(data, 'totalPages') &&
+             isValidOptionalNumber(data, 'width') &&
+             isValidOptionalNumber(data, 'height') &&
+             data.scale is map &&
+             isValidOptionalString(data, 'thumbnailUrl', 500000) &&
+             data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64;
+    }
+
+    // Entity 5: TakeoffMeasurement (/takeoff_measurements/{measurementId})
+    function isValidTakeoffMeasurement(data) {
+      return data.keys().hasAll([
+               'id', 'ownerUid', 'sheetId', 'projectId', 'name', 'category', 'toolType',
+               'points', 'color', 'quantity', 'unit', 'materialRate', 'laborRate',
+               'totalUnitRate', 'totalCost', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'id', 'ownerUid', 'sheetId', 'projectId', 'name', 'category', 'toolType',
+               'points', 'color', 'opacity', 'lineWidth', 'pixelLength', 'pixelArea',
+               'quantity', 'unit', 'heightOrDepth', 'multiplier', 'isDeduction',
+               'materialRate', 'laborRate', 'totalUnitRate', 'totalCost', 'bimElementId',
+               'bimElementName', 'bimGridRef', 'pdfDocFingerprint', 'sourceEngine',
+               'isDemo', 'isUncalibrated', 'notes', 'createdAt', 'updatedAt'
+             ]) &&
+             data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             (data.ownerUid == request.auth.uid || isAdmin()) &&
+             data.sheetId is string && data.sheetId.size() >= 1 && data.sheetId.size() <= 128 &&
+             data.projectId is string && data.projectId.size() >= 1 && data.projectId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 250 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 64 &&
+             data.toolType is string && data.toolType.size() >= 1 && data.toolType.size() <= 32 &&
+             data.points is list && data.points.size() <= 5000 && (data.points.size() == 0 || data.points[0] is map) &&
+             data.color is string && data.color.size() <= 32 &&
+             isValidOptionalNumber(data, 'opacity') &&
+             isValidOptionalNumber(data, 'lineWidth') &&
+             isValidOptionalNumber(data, 'pixelLength') &&
+             isValidOptionalNumber(data, 'pixelArea') &&
+             (data.quantity is int || data.quantity is float) &&
+             data.unit is string && data.unit in ['m', 'm2', 'm3', 'units', 'kg', 'ton'] &&
+             isValidOptionalNumber(data, 'heightOrDepth') &&
+             isValidOptionalNumber(data, 'multiplier') &&
+             isValidOptionalBool(data, 'isDeduction') &&
+             (data.materialRate is int || data.materialRate is float) &&
+             (data.laborRate is int || data.laborRate is float) &&
+             (data.totalUnitRate is int || data.totalUnitRate is float) &&
+             (data.totalCost is int || data.totalCost is float) &&
+             isValidOptionalString(data, 'bimElementId', 128) &&
+             isValidOptionalString(data, 'bimElementName', 250) &&
+             isValidOptionalString(data, 'bimGridRef', 120) &&
+             isValidOptionalString(data, 'pdfDocFingerprint', 256) &&
+             isValidOptionalString(data, 'sourceEngine', 32) &&
+             isValidOptionalBool(data, 'isDemo') &&
+             isValidOptionalBool(data, 'isUncalibrated') &&
+             isValidOptionalString(data, 'notes', 2000) &&
+             data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+             data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    // Entity 6: BimModel (/bim_models/{projectId})
+    function isValidBimModel(data) {
+      return data.keys().hasAll(['ownerUid', 'projectId', 'elements', 'report', 'updatedAt']) &&
+             data.keys().hasOnly(['ownerUid', 'projectId', 'elements', 'report', 'updatedAt']) &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             (data.ownerUid == request.auth.uid || isAdmin()) &&
+             data.projectId is string && data.projectId.size() >= 1 && data.projectId.size() <= 128 &&
+             data.elements is list && data.elements.size() <= 10000 && (data.elements.size() == 0 || data.elements[0] is map) &&
+             data.report is map &&
+             data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    // Entity 7: DocumentManifest (/document_manifests/{docId})
+    function isValidDocumentManifest(data) {
+      return data.keys().hasAll(['ownerUid', 'docId', 'totalChunks', 'totalBytes', 'mimeType', 'updatedAt']) &&
+             data.keys().hasOnly(['ownerUid', 'docId', 'totalChunks', 'totalBytes', 'mimeType', 'updatedAt']) &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             (data.ownerUid == request.auth.uid || isAdmin()) &&
+             data.docId is string && data.docId.size() >= 1 && data.docId.size() <= 128 &&
+             data.totalChunks is int && data.totalChunks >= 1 && data.totalChunks <= 100 &&
+             data.totalBytes is int && data.totalBytes > 0 && data.totalBytes <= 40000000 &&
+             data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 128 &&
+             data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    // Entity 8: DocumentChunk (/document_chunks/{chunkId})
+    function isValidDocumentChunk(data) {
+      return data.keys().hasAll(['ownerUid', 'docId', 'chunkIndex', 'totalChunks', 'dataBase64']) &&
+             data.keys().hasOnly(['ownerUid', 'docId', 'chunkIndex', 'totalChunks', 'dataBase64']) &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             (data.ownerUid == request.auth.uid || isAdmin()) &&
+             data.docId is string && data.docId.size() >= 1 && data.docId.size() <= 128 &&
+             data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex < 100 &&
+             data.totalChunks is int && data.totalChunks >= 1 && data.totalChunks <= 100 &&
+             data.dataBase64 is string && data.dataBase64.size() > 0 && data.dataBase64.size() <= 800000;
+    }
+
+    // Users Collection (PII strictly private to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming());
+      allow update: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming()) &&
+                       incoming().uid == existing().uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Admins Marker Collection (Server-managed only; prevents client privilege escalation)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Projects Collection
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(projectId) && isVerified() && isValidProject(incoming()) && incoming().id == projectId;
+      allow update: if isValidId(projectId) && isVerified() && isValidProject(incoming()) &&
+                       (existing().ownerUid == request.auth.uid || isAdmin()) &&
+                       incoming().id == existing().id &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (existing().status != 'completed' || isAdmin()) && (
+                         isAdmin() ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'code', 'name', 'nameEn', 'category', 'projectType', 'status',
+                           'ownerName', 'ownerPhone', 'ownerEmail', 'ownerNationalId',
+                           'consultantOffice', 'consultantEngineer', 'consultantPhone',
+                           'consultantEmail', 'consultantLicenseNo', 'contractorBranch',
+                           'residentEngineer', 'permitNumber', 'permitDate', 'permitExpiryDate',
+                           'licensingAuthority', 'gisData', 'approvedBudget', 'invoicedAmount',
+                           'paidAmount', 'retentionPercentage', 'actualProgress', 'plannedProgress',
+                           'startDate', 'expectedCompletionDate', 'phases', 'paymentMilestones',
+                           'documents', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['documents', 'updatedAt'])
+                       );
+      allow delete: if isValidId(projectId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Government Transactions Collection
+    match /government_transactions/{transactionId} {
+      allow get: if isValidId(transactionId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(transactionId) && isVerified() && isValidGovernmentTransaction(incoming()) && incoming().id == transactionId;
+      allow update: if isValidId(transactionId) && isVerified() && isValidGovernmentTransaction(incoming()) &&
+                       (existing().ownerUid == request.auth.uid || isAdmin()) &&
+                       incoming().id == existing().id &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().projectId == existing().projectId &&
+                       (existing().status != 'approved' || isAdmin()) && (
+                         isAdmin() ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastUpdateDate']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['projectName', 'projectCode']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'projectCode', 'projectName', 'authority', 'transactionNumber',
+                           'serviceName', 'submissionDate', 'lastUpdateDate', 'status',
+                           'reviewEngineer', 'notes', 'officialPortalUrl'
+                         ])
+                       );
+      allow delete: if isValidId(transactionId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Takeoff Sheets Collection
+    match /takeoff_sheets/{sheetId} {
+      allow get: if isValidId(sheetId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(sheetId) && isVerified() && isValidTakeoffSheet(incoming()) && incoming().id == sheetId;
+      allow update: if isValidId(sheetId) && isVerified() && isValidTakeoffSheet(incoming()) &&
+                       (existing().ownerUid == request.auth.uid || isAdmin()) &&
+                       incoming().id == existing().id &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().projectId == existing().projectId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'documentId', 'title', 'titleEn', 'discipline', 'floor', 'sheetNumber',
+                           'fileUrl', 'fileType', 'pageNumber', 'totalPages', 'width', 'height',
+                           'scale', 'thumbnailUrl'
+                         ])
+                       );
+      allow delete: if isValidId(sheetId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Takeoff Measurements Collection
+    match /takeoff_measurements/{measurementId} {
+      allow get: if isValidId(measurementId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(measurementId) && isVerified() && isValidTakeoffMeasurement(incoming()) && incoming().id == measurementId;
+      allow update: if isValidId(measurementId) && isVerified() && isValidTakeoffMeasurement(incoming()) &&
+                       (existing().ownerUid == request.auth.uid || isAdmin()) &&
+                       incoming().id == existing().id &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().projectId == existing().projectId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'sheetId', 'name', 'category', 'toolType', 'points', 'color',
+                           'opacity', 'lineWidth', 'pixelLength', 'pixelArea', 'quantity', 'unit',
+                           'heightOrDepth', 'multiplier', 'isDeduction', 'materialRate', 'laborRate',
+                           'totalUnitRate', 'totalCost', 'bimElementId', 'bimElementName', 'bimGridRef',
+                           'pdfDocFingerprint', 'sourceEngine', 'isDemo', 'isUncalibrated', 'notes', 'updatedAt'
+                         ])
+                       );
+      allow delete: if isValidId(measurementId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // BIM 3D Models Collection (per projectId)
+    match /bim_models/{projectId} {
+      allow get: if isValidId(projectId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(projectId) && isVerified() && isValidBimModel(incoming()) && incoming().projectId == projectId;
+      allow update: if isValidId(projectId) && isVerified() && isValidBimModel(incoming()) &&
+                       (existing().ownerUid == request.auth.uid || isAdmin()) &&
+                       incoming().projectId == existing().projectId &&
+                       incoming().ownerUid == existing().ownerUid && (
+                         isAdmin() ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['elements', 'report', 'updatedAt'])
+                       );
+      allow delete: if isValidId(projectId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Document Manifests (Cross-session PDF & Drawing persistence)
+    match /document_manifests/{docId} {
+      allow get: if isValidId(docId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerified() && isValidDocumentManifest(incoming()) && incoming().docId == docId;
+      allow update: if isValidId(docId) && isVerified() && isValidDocumentManifest(incoming()) &&
+                       (existing().ownerUid == request.auth.uid || isAdmin()) &&
+                       incoming().docId == existing().docId &&
+                       incoming().ownerUid == existing().ownerUid && (
+                         isAdmin() ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['totalChunks', 'totalBytes', 'mimeType', 'updatedAt'])
+                       );
+      allow delete: if isValidId(docId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Document Chunks (Base64 slices)
+    match /document_chunks/{chunkId} {
+      allow get: if isValidId(chunkId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(chunkId) && isVerified() && isValidDocumentChunk(incoming());
+      allow update: if isValidId(chunkId) && isVerified() && isValidDocumentChunk(incoming()) &&
+                       (existing().ownerUid == request.auth.uid || isAdmin()) &&
+                       incoming().docId == existing().docId &&
+                       incoming().chunkIndex == existing().chunkIndex &&
+                       incoming().ownerUid == existing().ownerUid && (
+                         isAdmin() ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['totalChunks', 'dataBase64'])
+                       );
+      allow delete: if isValidId(chunkId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Connection testing endpoint (verified users read-only, zero writes)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && isVerified();
+      allow list, write: if false;
+    }
+  }
+}
